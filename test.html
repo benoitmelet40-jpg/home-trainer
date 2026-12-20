@@ -621,15 +621,16 @@ if(!RID&&LS.get('rid',null))setTimeout(()=>{if(!peer)rHost()},500);
 if(RID){
   document.body.classList.add('remote');
   let conn=null,lib=[],st={mode:'wait'},lastIdx=null,armStop=0,pick=null,rac=null,rwake=null;
-  const B=$('rmBody');
+  const B=$('rmBody');const setB=h=>{if(h!==B._h){B._h=h;B.innerHTML=h}};
   const rb=(id,l,cl='')=>`<button data-r="${id}" class="${cl}">${l}</button>`;
   const beepR=()=>{try{if(!rac)return;const o=rac.createOscillator(),g=rac.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(rac.destination);o.start();o.stop(rac.currentTime+.3)}catch(e){}};
   function draw(){
     const d=st.dev||{};
-    $('rmDev').innerHTML=st.mode==='wait'?'':`Trainer <b>${d.tr?'✓':'✗'}</b> · Cardio <b>${d.hr?'✓':'✗'}</b> · FTP <b>${esc(d.ftp)}</b> W`;
+    const dv=st.mode==='wait'?'':`Trainer <b>${d.tr?'✓':'✗'}</b> · Cardio <b>${d.hr?'✓':'✗'}</b> · FTP <b>${esc(d.ftp)}</b> W`;
+    if($('rmDev')._h!==dv){$('rmDev')._h=dv;$('rmDev').innerHTML=dv}
     if(st.mode==='run'){
       if(lastIdx!==null&&st.idx!==lastIdx)beepR();lastIdx=st.idx;
-      B.innerHTML=`<div style="display:grid;gap:10px">
+      setB(`<div style="display:grid;gap:10px">
         <div class="rg"><div class="m tg"><small>${esc(st.tgLbl)}</small><span class="num">${esc(st.tg)}</span></div><div class="m"><small>Puissance</small><span class="num">${esc(st.pw)}</span></div><div class="m"><small>FC</small><span class="num">${esc(st.hr)}</span></div></div>
         <div class="m"><div id="rmIv">${esc(st.iv)}</div><div style="color:var(--acc);font-weight:600">${esc(st.cad)}</div><div style="display:flex;justify-content:space-between;align-items:end;gap:8px"><span class="num" id="rmRem">${esc(st.rem)}</span><small style="text-align:right">${esc(st.tot)}<br>${esc(st.next)}</small></div></div>
         <div style="text-align:center;font-weight:600">${esc(st.adj)} · portée ${st.scope?'intervalle':'séance'}${st.demo?' · démo':''}</div>
@@ -637,16 +638,16 @@ if(RID){
         ${st.sim?rb('gDown','Pente −0,5')+rb('gUp','Pente +0,5'):''}
         ${rb('pause',st.paused?'Reprendre':'Pause')}${rb('skip','Suivant')}
         ${rb('scope','Portée : '+(st.scope?'intervalle':'séance'))}${rb('adjReset','Réinit.')}
-        ${rb('ergBtn','ERG : '+(st.erg?'on':'off'))}${rb('stop',Date.now()-armStop<3000?'Confirmer l’arrêt':'Arrêter',Date.now()-armStop<3000?'armed':'')}</div></div>`;
+        ${rb('ergBtn','ERG : '+(st.erg?'on':'off'))}${rb('stop',Date.now()-armStop<3000?'Confirmer l’arrêt':'Arrêter',Date.now()-armStop<3000?'armed':'')}</div></div>`);
     }else if(st.mode==='sum'){
       lastIdx=null;
-      B.innerHTML=`<div class="dlg" style="width:100%"><h2>Séance terminée</h2><div class="stats">${(st.st||[]).map(([k,v])=>`<div><small>${esc(k)}</small><span class="num">${esc(v)}</span></div>`).join('')}</div>${st.test?`<div id="testRes">${esc(st.test)}</div>`:''}<div class="rb">${rb('strava','Envoyer sur Strava','pri')}${rb('closeSum','Fermer')}</div><div>${esc(st.msg)}</div></div>`;
+      setB(`<div class="dlg" style="width:100%"><h2>Séance terminée</h2><div class="stats">${(st.st||[]).map(([k,v])=>`<div><small>${esc(k)}</small><span class="num">${esc(v)}</span></div>`).join('')}</div>${st.test?`<div id="testRes">${esc(st.test)}</div>`:''}<div class="rb">${rb('strava','Envoyer sur Strava','pri')}${rb('closeSum','Fermer')}</div><div>${esc(st.msg)}</div></div>`);
     }else if(st.mode==='idle'){
       lastIdx=null;
-      if(pick){const w=lib.find(x=>x.k===pick);B.innerHTML=`<div class="dlg" style="width:100%"><h2>${esc(w?w.n:'')}</h2><p style="margin:0">${w?w.m:''} min · vérifie que le trainer est connecté.</p><div class="rb">${rb('go','Démarrer','pri w')}${rb('back','Retour','w')}</div></div>`;return}
+      if(pick){const w=lib.find(x=>x.k===pick);setB(`<div class="dlg" style="width:100%"><h2>${esc(w?w.n:'')}</h2><p style="margin:0">${w?w.m:''} min · vérifie que le trainer est connecté.</p><div class="rb">${rb('go','Démarrer','pri w')}${rb('back','Retour','w')}</div></div>`);return}
       const cats=[...new Set(lib.map(x=>x.c))];
-      B.innerHTML=`<div class="rl"><h2 style="margin:0">Choisir une séance</h2>${cats.map(c=>`<h3>${esc(c)}</h3>`+lib.filter(x=>x.c===c).map(x=>`<button data-p="${esc(x.k)}">${esc(x.n)}<span>${x.m} min</span></button>`).join('')).join('')}</div>`;
-    }else B.innerHTML='<p>En attente du PC. Ouvre la page sur le PC et clique sur « Télécommande ».</p>';
+      setB(`<div class="rl"><h2 style="margin:0">Choisir une séance</h2>${cats.map(c=>`<h3>${esc(c)}</h3>`+lib.filter(x=>x.c===c).map(x=>`<button data-p="${esc(x.k)}">${esc(x.n)}<span>${x.m} min</span></button>`).join('')).join('')}</div>`);
+    }else setB('<p>En attente du PC. Ouvre la page sur le PC et clique sur « Télécommande ».</p>');
   }
   function send(o){if(conn&&conn.open)conn.send(o)}
   B.addEventListener('click',e=>{
